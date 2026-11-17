@@ -1,11 +1,11 @@
 from transformers import Trainer, DataCollatorForLanguageModeling
 from model import load_model, save_model
 from data_loader import load_squad
-from config import TRAINING_ARGS
+from config import TRAINING_ARGS,args
 import torch
 import torch.distributed as dist
 import os
-
+import mlflow
 # ============================================
 #  BLOOM Fine-Tuning Script (Baseline Setup)
 # ============================================
@@ -21,6 +21,9 @@ import os
 # - Saves the fine-tuned model for later use
 #
 
+mlflow.set_tracking_uri(args.mlflow_uri)
+mlflow.set_experiment(args.mlflow_experiment)
+mlflow.transformers.autolog(log_models=True)
 # -------------------------------
 # 1. Load Pre-trained Model
 # -------------------------------
@@ -34,7 +37,7 @@ model, tokenizer = load_model()
 # Loads a subset of the SQuAD dataset and tokenizes each example as:
 # "Question: ... Context: ... Answer: ..."
 # Labels are aligned with input_ids for causal LM training.
-import os
+
 
 # Define the base number of samples **per GPU**
 base_size = 500
@@ -58,24 +61,25 @@ tokenized_datasets = load_squad(subset_size=subset_size)
 data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
 
 # Define Trainer
-trainer = Trainer(
-    model=model,
-    args=TRAINING_ARGS,
-    train_dataset=tokenized_datasets["train"],
-    eval_dataset=tokenized_datasets["validation"],
-    tokenizer=tokenizer,
-    data_collator=data_collator,
-)
+with mlflow.start_run(log_system_metrics=True):
+    trainer = Trainer(
+        model=model,
+        args=TRAINING_ARGS,
+        train_dataset=tokenized_datasets["train"],
+        eval_dataset=tokenized_datasets["validation"],
+        tokenizer=tokenizer,
+        data_collator=data_collator,
+    )
 
 # -------------------------------
 # 5. Train the Model
 # -------------------------------
 # This runs the training loop according to the configuration provided.
-trainer.train()
+    trainer.train()
 
 # -------------------------------
 # 6. Save the Fine-tuned Model
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-save_model(model, tokenizer)
+    save_model(model, tokenizer)
