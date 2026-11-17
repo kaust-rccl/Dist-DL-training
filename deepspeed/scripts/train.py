@@ -1,11 +1,14 @@
 from transformers import Trainer, DataCollatorForLanguageModeling
 from model import load_model, save_model
 from data_loader import load_squad
-from config import TRAINING_ARGS,args
+from config import TRAINING_ARGS, args
 import torch
 import torch.distributed as dist
 import os
 import mlflow
+
+is_main = int(os.environ.get("RANK", 0)) == 0
+
 # ============================================
 #  BLOOM Fine-Tuning Script (Baseline Setup)
 # ============================================
@@ -23,7 +26,10 @@ import mlflow
 
 mlflow.set_tracking_uri(args.mlflow_uri)
 mlflow.set_experiment(args.mlflow_experiment)
-mlflow.transformers.autolog(log_models=True)
+# mlflow.transformers.autolog(log_models=False)
+# mlflow.enable_system_metrics_logging()
+
+
 # -------------------------------
 # 1. Load Pre-trained Model
 # -------------------------------
@@ -61,20 +67,21 @@ tokenized_datasets = load_squad(subset_size=subset_size)
 data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
 
 # Define Trainer
-with mlflow.start_run(log_system_metrics=True):
-    trainer = Trainer(
-        model=model,
-        args=TRAINING_ARGS,
-        train_dataset=tokenized_datasets["train"],
-        eval_dataset=tokenized_datasets["validation"],
-        tokenizer=tokenizer,
-        data_collator=data_collator,
-    )
+
+trainer = Trainer(
+    model=model,
+    args=TRAINING_ARGS,
+    train_dataset=tokenized_datasets["train"],
+    eval_dataset=tokenized_datasets["validation"],
+    tokenizer=tokenizer,
+    data_collator=data_collator,
+)
 
 # -------------------------------
 # 5. Train the Model
 # -------------------------------
 # This runs the training loop according to the configuration provided.
+with mlflow.start_run(log_system_metrics=True):
     trainer.train()
 
 # -------------------------------
@@ -82,4 +89,4 @@ with mlflow.start_run(log_system_metrics=True):
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-    save_model(model, tokenizer)
+    save_model(trainer)
