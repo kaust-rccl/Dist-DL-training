@@ -89,4 +89,4 @@ with mlflow.start_run(log_system_metrics=True):
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-    save_model(trainer)
+    save_model(tokenizer,model)

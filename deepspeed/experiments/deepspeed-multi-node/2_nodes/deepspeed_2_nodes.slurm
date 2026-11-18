@@ -16,7 +16,7 @@
 SCRIPT_DIR=$(pwd)
 
 cd "$SCRIPT_DIR/../../.."   # → Go to project root: Dist-DL-training/deepspeed
-SIF="${SCRIPT_DIR}/../../environment.sif"
+SIF="${SCRIPT_DIR}/../../../environment.sif"
 
 ROOT_DIR=$(pwd)
 
@@ -34,7 +34,7 @@ export HF_MODULES_CACHE=/ibex/user/$USER/.cache/huggingface/modules
 export XDG_CACHE_HOME=/ibex/user/$USER/.cache
 mkdir -p "$HF_HOME" "$TRANSFORMERS_CACHE" "$HF_DATASETS_CACHE" "$HF_MODULES_CACHE" "$XDG_CACHE_HOME"
 
-MLFLOW_ROOT_DIR="$( cd "$SCRIPT_DIR/../../.." && pwd )"
+MLFLOW_ROOT_DIR="$( cd "$SCRIPT_DIR/../../../.." && pwd )"
 MLFLOW_SERVER_DIR="$( cd "$MLFLOW_ROOT_DIR/mlflow/" && pwd )"
 
 

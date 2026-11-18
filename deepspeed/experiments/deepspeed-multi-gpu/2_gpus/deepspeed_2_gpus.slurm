@@ -16,7 +16,7 @@
 SCRIPT_DIR=$(pwd)
 
 cd "$SCRIPT_DIR/../../.."   # → Go to project root: Dist-DL-training/deepspeed
-SIF="${SCRIPT_DIR}/../../environment.sif"
+SIF="${SCRIPT_DIR}/../../../environment.sif"
 
 JOB_ID=${SLURM_JOB_ID:-manual}
 EXPERIMENT_DIR="$SCRIPT_DIR"
@@ -36,7 +36,7 @@ mkdir -p "$HF_HOME" "$TRANSFORMERS_CACHE" "$HF_DATASETS_CACHE" "$HF_MODULES_CACH
 
 
 EXPERIMENT_DIR="$SCRIPT_DIR"
-MLFLOW_ROOT_DIR="$( cd "$SCRIPT_DIR/../../.." && pwd )"
+MLFLOW_ROOT_DIR="$( cd "$SCRIPT_DIR/../../../.." && pwd )"
 MLFLOW_SERVER_DIR="$( cd "$MLFLOW_ROOT_DIR/mlflow/" && pwd )"
 
 

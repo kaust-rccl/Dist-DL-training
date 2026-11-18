@@ -46,7 +46,7 @@ def load_model():
 # Step 2: Save Model and Tokenizer
 # --------------------------------------------
 
-def save_model(trainer):
+def save_model(tokenizer, model):
     """
     Saves the fine-tuned model and tokenizer to disk.
 
@@ -65,9 +65,12 @@ def save_model(trainer):
     # print("Inside save_model function")
     
     # Save tokenizer vocab, merges, and config
-    trainer.save_model(SAVE_DIR)
+    # trainer.save_model(SAVE_DIR)
         
     # model.save_pretrained(SAVE_DIR)
     # tokenizer.save_pretrained(SAVE_DIR)
-        
+    mlflow.transformers.log_model(
+        transformers_model={"model": model, "tokenizer": tokenizer},
+        name="deepspeed-model",
+    )
     print(f"✅ Model and tokenizer saved to {SAVE_DIR}")
