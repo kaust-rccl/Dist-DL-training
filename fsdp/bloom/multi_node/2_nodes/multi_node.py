@@ -12,6 +12,7 @@ from datasets import load_dataset
 import numpy as np
 import re
 import string
+import mlflow
 
 # Config placeholders from environment
 MODEL_NAME = os.getenv("MODEL_NAME", "bigscience/bloom-560m")
@@ -28,33 +29,50 @@ WEIGHT_DECAY = float(os.getenv("WEIGHT_DECAY", 0.01))
 FP16 = os.getenv("FP16", "False") == "True"
 BF16 = os.getenv("BF16", "True") == "True"
 
+mlflow.set_tracking_uri(str(os.getenv("MLFLOW_URI","")))
+mlflow.set_experiment(str(os.getenv("MLFLOW_EXPERIMENT_NAME","mlflow_experiment")))
+run_name = str(os.getenv("MLFLOW_RUN_GROUP","run_group"))
+
 def load_squad():
     """Load and preprocess the SQuAD dataset for generative QA."""
     tokenizer = BloomTokenizerFast.from_pretrained(MODEL_NAME)
     dataset = load_dataset("squad")
 
-    def preprocess_function(examples):
-        inputs = [
-            f"Question: {q} Context: {c} Answer:"
-            for q, c in zip(examples["question"], examples["context"])
-        ]
-        answers = [
-            a["text"][0] if a["text"] else "No Answer"
-            for a in examples["answers"]
-        ]
+    # def preprocess_function(examples):
+    #     inputs = [
+    #         f"Question: {q} Context: {c} Answer:"
+    #         for q, c in zip(examples["question"], examples["context"])
+    #     ]
+    #     answers = [
+    #         a["text"][0] if a["text"] else "No Answer"
+    #         for a in examples["answers"]
+    #     ]
 
-        model_inputs = tokenizer(
-            inputs, truncation=True, padding="max_length", max_length=512
-        )
-        labels = tokenizer(
-            answers, truncation=True, padding="max_length", max_length=512
-        )
-        labels["input_ids"] = [
-            [(tok if tok != tokenizer.pad_token_id else -100) for tok in lab]
-            for lab in labels["input_ids"]
-        ]
-        model_inputs["labels"] = labels["input_ids"]
-        return model_inputs
+    #     model_inputs = tokenizer(
+    #         inputs, truncation=True, padding="max_length", max_length=512
+    #     )
+    #     labels = tokenizer(
+    #         answers, truncation=True, padding="max_length", max_length=512
+    #     )
+    #     labels["input_ids"] = [
+    #         [(tok if tok != tokenizer.pad_token_id else -100) for tok in lab]
+    #         for lab in labels["input_ids"]
+    #     ]
+    #     model_inputs["labels"] = labels["input_ids"]
+    #     return model_inputs
+    def preprocess_function(examples):
+        prompts = [f"Question: {q} Context: {c} Answer:" for q, c in zip(examples["question"], examples["context"])]
+        answers = [" " + (a["text"][0] if a["text"] else "No Answer") + tokenizer.eos_token for a in examples["answers"]]
+        p_ids = tokenizer(prompts, add_special_tokens=False)["input_ids"]
+        a_ids = tokenizer(answers, add_special_tokens=False)["input_ids"]
+        out = {"input_ids": [], "attention_mask": [], "labels": []}
+        for p, a in zip(p_ids, a_ids):
+            p = p[-(MAX_LENGTH - len(a)):]
+            pad = MAX_LENGTH - len(p) - len(a)
+            out["input_ids"].append([tokenizer.pad_token_id] * pad + p + a)  # left pad, Bloom default
+            out["attention_mask"].append([0] * pad + [1] * (len(p) + len(a)))
+            out["labels"].append([-100] * (pad + len(p)) + a)
+        return out
 
     tokenized_dataset = dataset.map(preprocess_function, batched=True)
     return tokenized_dataset, tokenizer
@@ -91,11 +109,13 @@ def evaluate_model(trainer, dataset, tokenizer):
     em_scores, f1_scores = [], []
 
     for example in dataset:
-        input_ids = torch.tensor([example["input_ids"]]).to(trainer.args.device)
-        attention_mask = torch.tensor(
-            [example["attention_mask"]]
-        ).to(trainer.args.device)
-
+        # input_ids = torch.tensor([example["input_ids"]]).to(trainer.args.device)
+        # attention_mask = torch.tensor(
+        #     [example["attention_mask"]]
+        # ).to(trainer.args.device)
+        start = next(i for i, t in enumerate(example["labels"]) if t != -100)
+        input_ids = torch.tensor([example["input_ids"][:start]]).to(trainer.args.device)
+        attention_mask = torch.tensor([example["attention_mask"][:start]]).to(trainer.args.device)
         with trainer.model.summon_full_params(module=trainer.model):
             outputs = trainer.model.generate(
                 input_ids,
@@ -145,7 +165,7 @@ def main():
 
     training_args=TrainingArguments(
         output_dir=OUTPUT_DIR,
-        report_to="wandb",
+        report_to="mlflow",
         run_name=EXPERIMENT_NAME,
         evaluation_strategy="epoch",
         save_strategy="epoch",
@@ -173,14 +193,20 @@ def main():
                     tokenizer=tokenizer,
                     data_collator=data_collator,)
 
-    trainer.train()
-    metrics=evaluate_model(trainer,eval_ds,tokenizer)
-    print("Metrics:",metrics)
+    with mlflow.start_run(run_name=run_name,log_system_metrics=True):
+        trainer.train()
+        metrics=evaluate_model(trainer,eval_ds,tokenizer)
+        print("Metrics:",metrics)
+        mlflow.log_metrics(metrics, step=NUM_EPOCHS-1)
 
-    model.save_pretrained(f"./{EXPERIMENT_NAME}")
-    tokenizer.save_pretrained(f"./{EXPERIMENT_NAME}")
-
-    import torch.distributed as dist
-    if dist.is_initialized(): dist.destroy_process_group()
+        # model.save_pretrained(f"./{EXPERIMENT_NAME}")
+        # tokenizer.save_pretrained(f"./{EXPERIMENT_NAME}")
+        mlflow.transformers.log_model(
+            transformers_model={"model": model, "tokenizer": tokenizer},
+            name="fsdp-baseline-bloom-qa-finetuned",
+        )
+        
+        import torch.distributed as dist
+        if dist.is_initialized(): dist.destroy_process_group()
 
 if __name__=="__main__": main()
