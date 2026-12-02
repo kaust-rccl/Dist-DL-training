@@ -82,10 +82,10 @@ export WORLD_SIZE=$SLURM_GPUS_ON_NODE                                        # T
 # ------------------------------
 # Launch Training
 # ------------------------------
-singularity exec -i --nv --env "SCRIPT_DIR=$SCRIPT_DIR,EXPERIMENT_DIR=$EXPERIMENT_DIR,LOG_OUT_DIR=$LOG_OUT_DIR,HF_HOME=$HF_HOME,TRANSFORMERS_CACHE=$TRANSFORMERS_CACHE,HF_DATASETS_CACHE=$HF_DATASETS_CACHE,HF_MODULES_CACHE=$HF_MODULES_CACHE,XDG_CACHE_HOME=$XDG_CACHE_HOME,MASTER_ADDR=$MASTER_ADDR,MASTER_PORT=$MASTER_PORT,WORLD_SIZE=$WORLD_SIZE" $SIF python -m torch.distributed.run \
+singularity exec -i --nv --env "MLFLOW_URI=$MLFLOW_URI,MLFLOW_EXPERIMENT_NAME=$MLFLOW_EXPERIMENT_NAME,MLFLOW_RUN_GROUP=$MLFLOW_RUN_GROUP,SCRIPT_DIR=$SCRIPT_DIR,EXPERIMENT_DIR=$EXPERIMENT_DIR,LOG_OUT_DIR=$LOG_OUT_DIR,HF_HOME=$HF_HOME,TRANSFORMERS_CACHE=$TRANSFORMERS_CACHE,HF_DATASETS_CACHE=$HF_DATASETS_CACHE,HF_MODULES_CACHE=$HF_MODULES_CACHE,XDG_CACHE_HOME=$XDG_CACHE_HOME,MASTER_ADDR=$MASTER_ADDR,MASTER_PORT=$MASTER_PORT,WORLD_SIZE=$WORLD_SIZE" $SIF python -m torch.distributed.run \
  --nproc_per_node="$SLURM_GPUS_ON_NODE" \
  --rdzv_endpoint="${MASTER_ADDR}":"${MASTER_PORT}" \
- scripts/train.py --deepspeed ds_configs/zero2_cpu_offload_pinned_memory.json &
+ scripts/train.py --deepspeed ds_configs/zero2_cpu_offload_pinned_memory.json --mlflow_uri $MLFLOW_URI --mlflow_experiment $MLFLOW_EXPERIMENT_NAME &
 
 TRAIN_PID=$!
 

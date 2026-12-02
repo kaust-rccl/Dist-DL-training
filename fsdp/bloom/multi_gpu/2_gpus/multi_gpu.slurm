@@ -72,11 +72,11 @@ MLFLOW_URI="$(cat "$URI_FILE")"
 echo "Using MLflow Tracking URI: $MLFLOW_URI"
 
 # Set defaults for experiment + run group if not passed
-: "${MLFLOW_EXPERIMENT_NAME:=fsdp_baseline}"
+: "${MLFLOW_EXPERIMENT_NAME:=fsdp_G2N1}"
 : "${MLFLOW_RUN_GROUP:=${SLURM_JOB_NAME}-${SLURM_JOB_ID}}"
 
 
-srun --nodes=1 --ntasks=1 --gpus="${SLURM_GPUS_PER_NODE}" \
+srun --nodes=1 --ntasks=1 --cpus-per-task=8 --gpus="${SLURM_GPUS_PER_NODE}" \
      singularity exec -i --nv --env "SLURM_GPUS_PER_NODE=$SLURM_GPUS_PER_NODE,MASTER_ADDR=$MASTER_ADDR,MASTER_PORT=$MASTER_PORT,HF_HOME=$HF_HOME,HF_DATASETS_CACHE=$HF_DATASETS_CACHE,HF_MODULES_CACHE=$HF_MODULES_CACHE,XDG_CACHE_HOME=$XDG_CACHE_HOME,MLFLOW_URI=$MLFLOW_URI,MLFLOW_EXPERIMENT_NAME=$MLFLOW_EXPERIMENT_NAME,MLFLOW_RUN_GROUP=$MLFLOW_RUN_GROUP" $SIF \
      python -m torch.distributed.launch --use_env \
        --nproc_per_node="${SLURM_GPUS_PER_NODE}" \

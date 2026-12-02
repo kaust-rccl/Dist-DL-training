@@ -101,7 +101,7 @@ for (( i=0; i<${SLURM_NNODES}; i++ )); do
             --nproc_per_node=$SLURM_GPUS_PER_NODE \
             --node_rank=$i \
             --rdzv_endpoint=$master_ip:$master_port \
-            scripts/train_multi_nodes.py --deepspeed $ROOT_DIR/ds_configs/zero2_cpu_offload_pinned_memory.json &
+            scripts/train_multi_nodes.py --deepspeed $ROOT_DIR/ds_configs/zero2_cpu_offload_pinned_memory.json --mlflow_uri $MLFLOW_URI --mlflow_experiment $MLFLOW_EXPERIMENT_NAME &
 done
 
 wait   # Wait for all backgrounded tasks to complete

@@ -13,6 +13,8 @@ import numpy as np
 import re
 import string
 import mlflow
+import contextlib
+from torch.distributed.fsdp import FullyShardedDataParallel as FSDP, StateDictType, FullStateDictConfig
 
 # Config placeholders from environment
 MODEL_NAME = os.getenv("MODEL_NAME", "bigscience/bloom-560m")
@@ -29,8 +31,11 @@ WEIGHT_DECAY = float(os.getenv("WEIGHT_DECAY", 0.01))
 FP16 = os.getenv("FP16", "False") == "True"
 BF16 = os.getenv("BF16", "True") == "True"
 
+IS_MAIN = int(os.environ.get("RANK", 0)) == 0  # RANK is set per process by torch.distributed.launch --use_env
+
 mlflow.set_tracking_uri(str(os.getenv("MLFLOW_URI","")))
-mlflow.set_experiment(str(os.getenv("MLFLOW_EXPERIMENT_NAME","mlflow_experiment")))
+if IS_MAIN:  # only rank 0 talks to MLflow; parallel set_experiment calls race to create the experiment
+    mlflow.set_experiment(str(os.getenv("MLFLOW_EXPERIMENT_NAME","mlflow_experiment")))
 run_name = str(os.getenv("MLFLOW_RUN_GROUP","run_group"))
 
 def load_squad():
@@ -193,18 +198,27 @@ def main():
                     tokenizer=tokenizer,
                     data_collator=data_collator,)
 
-    with mlflow.start_run(run_name=run_name,log_system_metrics=True):
+    run_ctx = mlflow.start_run(run_name=run_name, log_system_metrics=True) if IS_MAIN else contextlib.nullcontext()
+    with run_ctx:
         trainer.train()
         metrics=evaluate_model(trainer,eval_ds,tokenizer)
         print("Metrics:",metrics)
-        mlflow.log_metrics(metrics, step=NUM_EPOCHS-1)
+        if IS_MAIN:
+            mlflow.log_metrics(metrics, step=NUM_EPOCHS-1)
 
         # model.save_pretrained(f"./{EXPERIMENT_NAME}")
         # tokenizer.save_pretrained(f"./{EXPERIMENT_NAME}")
-        mlflow.transformers.log_model(
-            transformers_model={"model": model, "tokenizer": tokenizer},
-            name="fsdp-baseline-bloom-qa-finetuned",
-        )
+        # `model` holds only this rank's FSDP shard. Gathering the full weights is a collective,
+        # so every rank must enter this block; with rank0_only, only rank 0 receives them (on CPU).
+        with FSDP.state_dict_type(trainer.model, StateDictType.FULL_STATE_DICT,
+                                  FullStateDictConfig(offload_to_cpu=True, rank0_only=True)):
+            full_state_dict = trainer.model.state_dict()
+        if IS_MAIN:
+            final_model = BloomForCausalLM.from_pretrained(MODEL_NAME, state_dict=full_state_dict)
+            mlflow.transformers.log_model(
+                transformers_model={"model": final_model, "tokenizer": tokenizer},
+                name="fsdp-G4N2-bloom-qa-finetuned",
+            )
         
         import torch.distributed as dist
         if dist.is_initialized(): dist.destroy_process_group()
