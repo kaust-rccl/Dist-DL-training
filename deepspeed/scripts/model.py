@@ -3,7 +3,8 @@
 # ============================================
 
 from transformers import AutoModelForCausalLM, AutoTokenizer
-
+import mlflow
+import os
 # --------------------------------------------
 # Configuration
 # --------------------------------------------
@@ -45,7 +46,7 @@ def load_model():
 # Step 2: Save Model and Tokenizer
 # --------------------------------------------
 
-def save_model(model, tokenizer):
+def save_model(tokenizer, model):
     """
     Saves the fine-tuned model and tokenizer to disk.
 
@@ -58,13 +59,11 @@ def save_model(model, tokenizer):
         - Saves all necessary files to re-load and re-use the model and tokenizer.
 
     Usage:
-        >>> save_model(trainer.model, tokenizer)
+        >>> save_model(tokenizer, trainer.model)
         Saves to './bloom-finetuned'
     """
-    # Save model weights, config, and training heads
-    model.save_pretrained(SAVE_DIR)
-
-    # Save tokenizer vocab, merges, and config
-    tokenizer.save_pretrained(SAVE_DIR)
-
+    mlflow.transformers.log_model(
+        transformers_model={"model": model, "tokenizer": tokenizer},
+        name="deepspeed-model",
+    )
     print(f"✅ Model and tokenizer saved to {SAVE_DIR}")

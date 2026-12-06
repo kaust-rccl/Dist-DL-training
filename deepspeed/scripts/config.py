@@ -20,6 +20,18 @@ parser.add_argument(
     default=None,
     help="Path to DeepSpeed config JSON file"
 )
+parser.add_argument(
+    "--mlflow_uri",
+    type=str,
+    default=None,
+    help="uri for mlflow server"
+)
+parser.add_argument(
+    "--mlflow_experiment",
+    type=str,
+    default="deepspeed baseline",
+    help="mlfow experiment name"
+)
 
 # Parse the arguments into a namespace object called `args`
 args = parser.parse_args()
@@ -34,6 +46,7 @@ args = parser.parse_args()
 TRAINING_ARGS = TrainingArguments(
     output_dir="./bloom-qa-finetuned",  # Path to save checkpoints, logs, and final model
 
+    report_to="mlflow",
     # Evaluation Strategy: Run evaluation at the end of each epoch
     eval_strategy="epoch",
 
@@ -41,7 +54,7 @@ TRAINING_ARGS = TrainingArguments(
     save_strategy="epoch",
 
     # Per-device batch sizes during training and evaluation
-    per_device_train_batch_size=4,
+    per_device_train_batch_size=16,
     per_device_eval_batch_size=4,
 
     # Accumulate gradients over 4 steps to simulate a larger batch size

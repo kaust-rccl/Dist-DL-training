@@ -1,13 +1,18 @@
 from transformers import Trainer, DataCollatorForLanguageModeling
 from model import load_model, save_model
 from data_loader import load_squad
-from config import TRAINING_ARGS
+from config import TRAINING_ARGS, args
 import torch
 import torch.distributed as dist
 
 import os
 import time
 from datetime import timedelta
+
+import mlflow
+
+mlflow.set_tracking_uri(args.mlflow_uri)
+mlflow.set_experiment(args.mlflow_experiment)
 
 # =================================================
 #  Distributed Initialization Logging (TCP-based)
@@ -100,11 +105,12 @@ trainer = Trainer(
 # 5. Train the Model
 # -------------------------------
 # This runs the training loop according to the configuration provided.
-trainer.train()
+with mlflow.start_run(run_name="deepspeed_multi_node" ,log_system_metrics=True):
+    trainer.train()
 
 # -------------------------------
 # 6. Save the Fine-tuned Model
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-save_model(model, tokenizer)
+    save_model(tokenizer, model)
