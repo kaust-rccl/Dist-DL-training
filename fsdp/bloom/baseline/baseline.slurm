@@ -16,13 +16,6 @@ source env_vars.sh
 module load cuda
 module load singularity
 
-# Setup Wandb online logging
-# export WANDB_MODE=online
-# export EXPERIMENT="${EXPERIMENT_NAME}_${SLURM_JOB_ID}"
-# export WANDB_DIR=${LOG_DIR}/$EXPERIMENT/wandb_runs
-# mkdir -p $WANDB_DIR
-# export WANDB_RUN_ID="${EXPERIMENT_NAME}_${SLURM_JOB_ID}"
-# export WANDB_NAME="${EXPERIMENT_NAME}_${SLURM_JOB_ID}"
 
 # Export caching to user space
 export HF_HOME=/ibex/user/$USER/.hf
@@ -32,8 +25,6 @@ export HF_MODULES_CACHE=/ibex/user/$USER/.cache/huggingface/modules
 export XDG_CACHE_HOME=/ibex/user/$USER/.cache
 mkdir -p "$HF_HOME" "$TRANSFORMERS_CACHE" "$HF_DATASETS_CACHE" "$HF_MODULES_CACHE" "$XDG_CACHE_HOME"
 
-# Wandb API key for later sync (online mode)
-# export WANDB_API_KEY=${WANDB_API_KEY}
 
 EXPERIMENT_DIR="$(pwd)"
 SIF="$EXPERIMENT_DIR/../../environment.sif"

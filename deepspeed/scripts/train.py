@@ -7,8 +7,6 @@ import torch.distributed as dist
 import os
 import mlflow
 
-is_main = int(os.environ.get("RANK", 0)) == 0
-
 # ============================================
 #  BLOOM Fine-Tuning Script (Baseline Setup)
 # ============================================
@@ -26,8 +24,6 @@ is_main = int(os.environ.get("RANK", 0)) == 0
 
 mlflow.set_tracking_uri(args.mlflow_uri)
 mlflow.set_experiment(args.mlflow_experiment)
-# mlflow.transformers.autolog(log_models=False)
-# mlflow.enable_system_metrics_logging()
 
 
 # -------------------------------
@@ -89,4 +85,4 @@ with mlflow.start_run(log_system_metrics=True):
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-    save_model(tokenizer,model)
+    save_model(tokenizer, model)

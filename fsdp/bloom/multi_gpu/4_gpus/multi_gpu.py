@@ -44,28 +44,6 @@ def load_squad():
     tokenizer = BloomTokenizerFast.from_pretrained(MODEL_NAME)
     dataset = load_dataset("squad")
 
-    # def preprocess_function(examples):
-    #     inputs = [
-    #         f"Question: {q} Context: {c} Answer:"
-    #         for q, c in zip(examples["question"], examples["context"])
-    #     ]
-    #     answers = [
-    #         a["text"][0] if a["text"] else "No Answer"
-    #         for a in examples["answers"]
-    #     ]
-
-    #     model_inputs = tokenizer(
-    #         inputs, truncation=True, padding="max_length", max_length=512
-    #     )
-    #     labels = tokenizer(
-    #         answers, truncation=True, padding="max_length", max_length=512
-    #     )
-    #     labels["input_ids"] = [
-    #         [(tok if tok != tokenizer.pad_token_id else -100) for tok in lab]
-    #         for lab in labels["input_ids"]
-    #     ]
-    #     model_inputs["labels"] = labels["input_ids"]
-    #     return model_inputs
     def preprocess_function(examples):
         prompts = [f"Question: {q} Context: {c} Answer:" for q, c in zip(examples["question"], examples["context"])]
         answers = [" " + (a["text"][0] if a["text"] else "No Answer") + tokenizer.eos_token for a in examples["answers"]]
@@ -204,8 +182,6 @@ def main():
         if IS_MAIN:
             mlflow.log_metrics(metrics, step=NUM_EPOCHS-1)
 
-        # model.save_pretrained(f"./{EXPERIMENT_NAME}")
-        # tokenizer.save_pretrained(f"./{EXPERIMENT_NAME}")
         # `model` holds only this rank's FSDP shard. Gathering the full weights is a collective,
         # so every rank must enter this block; with rank0_only, only rank 0 receives them (on CPU).
         with FSDP.state_dict_type(trainer.model, StateDictType.FULL_STATE_DICT,

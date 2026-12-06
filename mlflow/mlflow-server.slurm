@@ -24,7 +24,6 @@ HOST="$(hostname)"
 
 # === Start mlflow UI ===
 # --backend-store-uri points at the local FileStore (mlruns) dir.
-# srun mlflow ui \
 singularity exec -i --nv --env "PORT=$PORT,RUN_DIR=$RUN_DIR,PUBLISH_DIR=$PUBLISH_DIR,IP=$IP,HOST=$HOST" $SIF python -m mlflow ui \
   --host 0.0.0.0 \
   --port "${PORT}" \

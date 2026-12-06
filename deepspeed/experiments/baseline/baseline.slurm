@@ -23,8 +23,6 @@ EXPERIMENT_DIR="$SCRIPT_DIR"
 
 # Log directories (all adjacent to SLURM script)
 LOG_OUT_DIR="$EXPERIMENT_DIR/log"
-# GPU_LOG_DIR="$EXPERIMENT_DIR/gpu_memory/$JOB_ID"
-# CPU_LOG_DIR="$EXPERIMENT_DIR/cpu_memory/$JOB_ID"
 mkdir -p "$LOG_OUT_DIR"
 
 export HF_HOME=/ibex/user/$USER/.hf
@@ -72,7 +70,6 @@ echo "Using MLflow Tracking URI: $MLFLOW_URI"
 # ------------------------------
 # Environment Setup
 # ------------------------------
-# module load dl-workshops deepspeed
 module load singularity
 module load cuda
 

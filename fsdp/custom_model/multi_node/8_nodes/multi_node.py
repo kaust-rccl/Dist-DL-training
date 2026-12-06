@@ -75,11 +75,9 @@ class SimpleGPTModel(nn.Module):
         labels=None,            # optional – return loss if provided
         **kwargs,
     ):
-        #self.seq_length = input_ids.size(1)
         # (batch, seq_len, hidden)
         x = self.token_embedding(input_ids)
         self.seq_length = x.size(1)
-        #x = x.transpose(0, 1)  # (seq_len, batch, hidden)
 
         # causal mask so tokens can’t see the future
         causal_mask = torch.triu(
@@ -87,7 +85,6 @@ class SimpleGPTModel(nn.Module):
         )
         # Transformer
         x = self.transformer(x, mask=causal_mask)
-        #x = x.transpose(0, 1)  # (batch, seq_len, hidden)
 
         # logits
         logits = self.lm_head(x)  # (batch, seq_len, vocab)

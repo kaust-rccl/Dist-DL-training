@@ -33,7 +33,6 @@ BF16 = os.getenv("BF16", "True") == "True"
 
 mlflow.set_tracking_uri(str(os.getenv("MLFLOW_URI","")))
 mlflow.set_experiment(str(os.getenv("MLFLOW_EXPERIMENT_NAME","mlflow_experiment")))
-# mlflow.transformers.autolog(log_models=False)
 run_name = str(os.getenv("MLFLOW_RUN_GROUP","run_group"))
 
 def load_squad():
@@ -41,28 +40,6 @@ def load_squad():
     tokenizer = BloomTokenizerFast.from_pretrained(MODEL_NAME)
     dataset = load_dataset("squad")
 
-    # def preprocess_function(examples):
-    #     inputs = [
-    #         f"Question: {q} Context: {c} Answer:"
-    #         for q, c in zip(examples["question"], examples["context"])
-    #     ]
-    #     answers = [
-    #         a["text"][0] if a["text"] else "No Answer"
-    #         for a in examples["answers"]
-    #     ]
-
-    #     model_inputs = tokenizer(
-    #         inputs, truncation=True, padding="max_length", max_length=512
-    #     )
-    #     labels = tokenizer(
-    #         answers, truncation=True, padding="max_length", max_length=512
-    #     )
-    #     labels["input_ids"] = [
-    #         [(tok if tok != tokenizer.pad_token_id else -100) for tok in lab]
-    #         for lab in labels["input_ids"]
-    #     ]
-    #     model_inputs["labels"] = labels["input_ids"]
-    #     return model_inputs
     
     def preprocess_function(examples):
         prompts = [f"Question: {q} Context: {c} Answer:" for q, c in zip(examples["question"], examples["context"])]
@@ -181,8 +158,6 @@ def main():
         metrics = evaluate_model(trainer, eval_ds, tokenizer)
         print("Evaluation Metrics:", metrics)
         mlflow.log_metrics(metrics, step=NUM_EPOCHS-1)
-        # model.save_pretrained("./bloom-qa-finetuned")
-        # tokenizer.save_pretrained("./bloom-qa-finetuned")
 
         mlflow.transformers.log_model(
             transformers_model={"model": model, "tokenizer": tokenizer},

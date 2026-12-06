@@ -113,4 +113,4 @@ with mlflow.start_run(run_name="deepspeed_multi_node" ,log_system_metrics=True):
 # -------------------------------
 # Saves both the model weights and tokenizer to disk.
 # This allows reloading the model later for inference or further fine-tuning.
-    save_model(model, tokenizer)
+    save_model(tokenizer, model)

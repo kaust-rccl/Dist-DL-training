@@ -59,16 +59,9 @@ def save_model(tokenizer, model):
         - Saves all necessary files to re-load and re-use the model and tokenizer.
 
     Usage:
-        >>> save_model(trainer.model, tokenizer)
+        >>> save_model(tokenizer, trainer.model)
         Saves to './bloom-finetuned'
     """
-    # print("Inside save_model function")
-    
-    # Save tokenizer vocab, merges, and config
-    # trainer.save_model(SAVE_DIR)
-        
-    # model.save_pretrained(SAVE_DIR)
-    # tokenizer.save_pretrained(SAVE_DIR)
     mlflow.transformers.log_model(
         transformers_model={"model": model, "tokenizer": tokenizer},
         name="deepspeed-model",
